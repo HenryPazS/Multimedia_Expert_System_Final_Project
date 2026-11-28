@@ -6,10 +6,8 @@ InferenceEngine::InferenceEngine(const PatientProfile& patient)
     : profile(patient),
       ageFuzzy(patient.CalculateFuzzyAge()),
       currentActivity(""),
-      previousActivity(""),
       lastRemovedActivity(""),
-      lastFeedback(""),
-      preferenceIndex(0) {
+      lastFeedback("") {
     std::ostringstream ageFact;
     ageFact << "Age=" << profile.getExactAge()
             << " (very_young=" << ageFuzzy.veryYoung
@@ -38,9 +36,9 @@ std::string InferenceEngine::mapPreferenceToMediaType(const std::string& pref) c
 
 std::string InferenceEngine::nextAvailableParentMediaType() const {
     const auto& prefs = profile.getMediaPreferences();
-    for (size_t i = static_cast<size_t>(preferenceIndex); i < prefs.size(); ++i) {
+    for (size_t i = 0; i < prefs.size(); ++i) {
         std::string mapped = mapPreferenceToMediaType(prefs[i]);
-        if (blockedMediaTypes.find(mapped) == blockedMediaTypes.end()) {
+        if (usedMediaTypes.find(mapped) == usedMediaTypes.end()) {
             return mapped;
         }
     }
@@ -51,32 +49,15 @@ void InferenceEngine::applyPhysicianFeedback(const std::string& feedback) {
     lastFeedback = feedback;
     addFact("PhysicianFeedback=" + feedback);
 
-    // Rule 3 & Rule 5: Current activity deemed disruptive -> remove from session media
-    if (feedback == "disruptive" && !currentActivity.empty()) {
-        if (currentActivity == "video") {
-            blockedMediaTypes.insert("video");
-            lastRemovedActivity = "video";
-            previousActivity = currentActivity;
-            currentActivity = "";
-            addFact("RemovedDisruptive=video");
-        } else if (currentActivity == "games" || currentActivity == "interactive game") {
-            blockedMediaTypes.insert("games");
-            lastRemovedActivity = "games";
-            previousActivity = currentActivity;
-            currentActivity = "";
-            addFact("RemovedDisruptive=games");
-        } else {
-            blockedMediaTypes.insert(currentActivity);
-            lastRemovedActivity = currentActivity;
-            previousActivity = currentActivity;
-            currentActivity = "";
+    if (!currentActivity.empty()) {
+        const std::string mediaType = mapPreferenceToMediaType(currentActivity);
+        usedMediaTypes.insert(mediaType);
+
+        if (feedback == "disruptive") {
+            lastRemovedActivity = mediaType;
             addFact("RemovedDisruptive=" + lastRemovedActivity);
         }
-    } else if (feedback == "ineffective") {
-        previousActivity = currentActivity;
-        if (preferenceIndex + 1 < static_cast<int>(profile.getMediaPreferences().size())) {
-            ++preferenceIndex;
-        }
+        currentActivity.clear();
     }
 }
 
@@ -100,9 +81,6 @@ void InferenceEngine::evaluateRules() {
         addFact("Rule5Fired:game_removed");
         addFact("Rule6Applicable:suggest_music_or_images");
     }
-    if (lastFeedback == "effective" && !currentActivity.empty()) {
-        addFact("Rule7Fired:maintain_current_activity");
-    }
     if (lastFeedback == "ineffective") {
         addFact("Rule8Fired:select_next_preferred_media");
     }
@@ -119,17 +97,9 @@ EngineDecision InferenceEngine::generateRecommendation() {
     bool isYoung = ageFuzzy.young > FUZZY_THRESHOLD;
     bool isNotYoung = ageFuzzy.notYoung > FUZZY_THRESHOLD;
 
-    // Rule 7: Maintain current activity if effective
-    if (lastFeedback == "effective" && !currentActivity.empty()) {
-        decision.recommendedMediaType = currentActivity;
-        decision.firedRules.push_back("Rule 7");
-        decision.rationale = "Physician marked current activity as effective; maintaining it.";
-        return decision;
-    }
-
-    // Rule 4: Previous video removed due to disruption -> suggest music (if music not blocked)
+    // Rule 4: Previous video removed due to disruption -> suggest unused music
     if (lastFeedback == "disruptive" && lastRemovedActivity == "video" &&
-        blockedMediaTypes.find("music") == blockedMediaTypes.end()) {
+        usedMediaTypes.find("music") == usedMediaTypes.end()) {
         currentActivity = "music";
         decision.recommendedMediaType = "music";
         decision.firedRules = {"Rule 3", "Rule 4"};
@@ -140,7 +110,7 @@ EngineDecision InferenceEngine::generateRecommendation() {
 
     // Rule 6: Previous interactive game removed due to disruption -> suggest music or images
     if (lastFeedback == "disruptive" && lastRemovedActivity == "games") {
-        if (blockedMediaTypes.find("music") == blockedMediaTypes.end()) {
+        if (usedMediaTypes.find("music") == usedMediaTypes.end()) {
             currentActivity = "music";
             decision.recommendedMediaType = "music";
             decision.firedRules = {"Rule 5", "Rule 6"};
@@ -148,7 +118,7 @@ EngineDecision InferenceEngine::generateRecommendation() {
             addFact("Recommended=" + currentActivity);
             return decision;
         }
-        if (blockedMediaTypes.find("images") == blockedMediaTypes.end()) {
+        if (usedMediaTypes.find("images") == usedMediaTypes.end()) {
             currentActivity = "images";
             decision.recommendedMediaType = "images";
             decision.firedRules = {"Rule 5", "Rule 6"};
@@ -158,14 +128,18 @@ EngineDecision InferenceEngine::generateRecommendation() {
         }
     }
 
-    // Rule 8: Ineffective -> select next preferred media type from parent form
-    if (lastFeedback == "ineffective") {
+    // Feedback advances to the next parent preference that has not been used.
+    if (lastFeedback == "effective" || lastFeedback == "ineffective" || lastFeedback == "disruptive") {
         std::string nextType = nextAvailableParentMediaType();
         if (!nextType.empty()) {
             currentActivity = nextType;
             decision.recommendedMediaType = nextType;
-            decision.firedRules.push_back("Rule 8");
-            decision.rationale = "Previous activity ineffective; advancing to next preferred media type.";
+            if (lastFeedback == "ineffective") {
+                decision.firedRules.push_back("Rule 8");
+                decision.rationale = "Previous activity ineffective; advancing to next available preferred media type.";
+            } else {
+                decision.rationale = "Physician feedback recorded; advancing to the next available preferred media type.";
+            }
             addFact("Recommended=" + currentActivity);
             return decision;
         }
@@ -174,7 +148,7 @@ EngineDecision InferenceEngine::generateRecommendation() {
     // Initial / fuzzy-guided rules (Rules 1, 2, 9) when no feedback override applies
     if (currentActivity.empty()) {
         if (isVeryYoung && profile.hasPreference("visuals") &&
-            blockedMediaTypes.find("images") == blockedMediaTypes.end()) {
+            usedMediaTypes.find("images") == usedMediaTypes.end()) {
             currentActivity = "images";
             decision.recommendedMediaType = "images";
             decision.firedRules.push_back("Rule 1");
@@ -184,7 +158,7 @@ EngineDecision InferenceEngine::generateRecommendation() {
         }
 
         if (isNotYoung && (profile.hasPreference("interaction") || profile.hasPreference("games")) &&
-            blockedMediaTypes.find("games") == blockedMediaTypes.end()) {
+            usedMediaTypes.find("games") == usedMediaTypes.end()) {
             currentActivity = "games";
             decision.recommendedMediaType = "games";
             decision.firedRules.push_back("Rule 2");
@@ -194,7 +168,7 @@ EngineDecision InferenceEngine::generateRecommendation() {
         }
 
         if (isYoung && (profile.hasPreference("audio") || profile.hasPreference("music")) &&
-            blockedMediaTypes.find("music") == blockedMediaTypes.end()) {
+            usedMediaTypes.find("music") == usedMediaTypes.end()) {
             currentActivity = "music";
             decision.recommendedMediaType = "music";
             decision.firedRules.push_back("Rule 9");

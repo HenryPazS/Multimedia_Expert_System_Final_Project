@@ -17,12 +17,10 @@ private:
     PatientProfile profile;
     FuzzyAgeMemberships ageFuzzy;
     std::string currentActivity;
-    std::string previousActivity;
     std::string lastRemovedActivity;
     std::string lastFeedback;
-    std::set<std::string> blockedMediaTypes; 
+    std::set<std::string> usedMediaTypes;
     std::vector<std::string> facts;
-    int preferenceIndex;
     static constexpr double FUZZY_THRESHOLD = 0.5;
 
     std::string mapPreferenceToMediaType(const std::string& pref) const;

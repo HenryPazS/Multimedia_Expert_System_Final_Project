@@ -49,10 +49,8 @@ export function createMockConsultation(): ConsultationService {
         : state.sample && session.feedback.length === 1 && session.feedback[0].value === 'ineffective' && value === 'disruptive'
           ? sampleDecisions[2]
           : undefined
-      if (value !== 'effective') queue.shift()
-      const next = value === 'effective'
-        ? { ...current, firedRules: [], rationale: 'The physician marked the activity effective. The demo is keeping it.' }
-        : decision(queue[0], sampleStep)
+      queue.shift()
+      const next = decision(queue[0], sampleStep)
       state.session = {
         ...session, history: [...session.history, next],
         feedback: [...session.feedback, { value, previousCategory: current.recommendedMediaType }],

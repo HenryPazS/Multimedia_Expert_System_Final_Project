@@ -8,7 +8,7 @@ const emptySession = { id: 'demo/1', status: 'active', history: [], feedback: []
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 
 describe('simulated consultation', () => {
-  it('shows the recorded C++ sample sequence and keeps the activity after effective feedback', async () => {
+  it('shows the recorded C++ sample sequence and advances after effective feedback', async () => {
     const service = createMockConsultation()
     const initial = await service.start(profile)
     const next = await service.submitFeedback(initial.id, 'ineffective')
@@ -18,7 +18,22 @@ describe('simulated consultation', () => {
     expect(next.history.at(-1)?.firedRules).toEqual(['Rule 8'])
     expect(fallback.history.map((entry) => entry.recommendedMediaType)).toEqual(['images', 'video', 'music'])
     expect(fallback.history.at(-1)?.firedRules).toEqual(['Rule 3', 'Rule 4'])
-    expect(retained.history.at(-1)?.recommendedMediaType).toBe('music')
+    expect(retained.history.at(-1)?.recommendedMediaType).toBe('manual_intervention')
+  })
+
+  it('does not repeat media as each feedback value advances the consultation', async () => {
+    const service = createMockConsultation()
+    const initial = await service.start({
+      ...profile, preferences: ['visuals', 'video', 'audio', 'interaction'],
+    })
+    const video = await service.submitFeedback(initial.id, 'ineffective')
+    const music = await service.submitFeedback(initial.id, 'disruptive')
+    const games = await service.submitFeedback(initial.id, 'ineffective')
+    const exhausted = await service.submitFeedback(initial.id, 'effective')
+
+    expect([initial, video, music, games].map((session) => session.history.at(-1)?.recommendedMediaType))
+      .toEqual(['images', 'video', 'music', 'games'])
+    expect(exhausted.history.at(-1)?.recommendedMediaType).toBe('manual_intervention')
   })
 
   it('handles missing media, exhausted preferences, and a closed session', async () => {

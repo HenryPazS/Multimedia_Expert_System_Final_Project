@@ -4,7 +4,7 @@
 
 | Check | Result |
 | --- | --- |
-| `npm run test` | 14 passed across 2 Vitest files |
+| `npm run test` | 15 passed across 2 Vitest files |
 | `npm run build` | Passed |
 | `npm run lint` | Passed |
 | Vite dev server | Started on port 5174 because Vite reported an existing process for the project on port 5173. The app and all three demo files returned HTTP 200 |
@@ -16,7 +16,7 @@
 | --- | --- |
 | Parent setup | Missing age, interests, and preferences. Negative age. Fractional age, media selection, reordering, and successful submission |
 | Physician dashboard | Initial recommendation, rationale, fired rules, feedback, updated media, history, and ending the session |
-| Simulated scenario | Images → video → music, effective feedback, depleted preferences, missing media, and unsupported input |
+| Simulated scenario | Images → video → music → games, every feedback value advances without repeating media, depleted preferences, missing media, and unsupported input |
 | Media | Missing and failed items, video and audio require explicit playback |
 | Proposed HTTP contract | Start and end requests, empty history, invalid response shapes, server and network failures, failed feedback, and retry |
 

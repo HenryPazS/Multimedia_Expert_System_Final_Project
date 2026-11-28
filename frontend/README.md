@@ -28,6 +28,8 @@ Ages can be fractional and must be finite and nonnegative. Preferences use the C
 
 The proposed HTTP adapter is exercised with mocked responses and can be passed into `App` after a compatible API is available. The default entry point remains in demo mode. Integration requires server-side session management and a multimedia catalog. Manual category selection requires a backend capability. Games can be recommended, but the local catalog has no playable game. The demo image, silent video, and synthesized audio ship with the frontend and require no external URLs.
 
+All physician feedback advances to the next available preference, including Effective. A media category already evaluated is not recommended again in the same consultation.
+
 - [Proposed API contract](../docs/consultation-api.md)
 - [QA and demo instructions](../docs/frontend-qa-demo.md)
 - [Final report contribution](../docs/frontend-report.md)
