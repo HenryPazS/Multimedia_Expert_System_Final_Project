@@ -2,15 +2,15 @@ import { useRef, useState } from 'react'
 import { ParentSetup } from './pages/ParentSetup'
 import { PhysicianDashboard } from './pages/PhysicianDashboard'
 import type { ConsultationService } from './services/consultation'
-import { createMockConsultation } from './services/mockConsultation'
+import { createHttpConsultation } from './services/httpConsultation'
 import type { ConsultationSession } from './types/consultation'
 import './App.css'
 
 type View = 'setup' | 'dashboard'
 
 export default function App({ service }: { service?: ConsultationService }) {
-  const [demoService] = useState(createMockConsultation)
-  const adapter = service ?? demoService
+  const [httpService] = useState(createHttpConsultation)
+  const adapter = service ?? httpService
   const [view, setView] = useState<View>('setup')
   const [session, setSession] = useState<ConsultationSession>()
   const [pending, setPending] = useState(false)
@@ -37,7 +37,6 @@ export default function App({ service }: { service?: ConsultationService }) {
     <header>
       <div className="header-content">
         <div className="brand">Adaptive Child Distraction</div>
-        {!service && <span className="mode">Demo mode · Simulated recommendations</span>}
         <nav aria-label="Consultation">
           <button aria-current={view === 'setup' ? 'page' : undefined} disabled={pending} onClick={() => setView('setup')}>Parent setup</button>
           <button aria-current={view === 'dashboard' ? 'page' : undefined} disabled={pending} onClick={() => setView('dashboard')}>Physician dashboard</button>

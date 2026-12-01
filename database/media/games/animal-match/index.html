@@ -2,16 +2,18 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
-  <title>Memory Game</title>
-  <link rel="stylesheet" href="style.css"></link>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food Memory Match</title>
+  <link rel="stylesheet" href="style.css">
   <script src="app.js" charset="utf-8"></script>
 </head>
 <body>
-
-  <h3>Score:<span id="result"></span></h3>
-
-  <div class="grid">
-  </div>
-
+  <main>
+    <h1>Food memory match</h1>
+    <p class="instructions">The colorful tiles are card backs. Click two to reveal foods and find matching pairs.</p>
+    <p class="score">Matched pairs: <span id="result">0 / 6</span></p>
+    <p class="game-status" id="status" role="status" aria-live="polite">Choose any card to begin.</p>
+    <div class="grid" role="group" aria-label="Food memory cards"></div>
+  </main>
 </body>
 </html>

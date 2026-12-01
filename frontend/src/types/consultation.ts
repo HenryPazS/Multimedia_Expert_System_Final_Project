@@ -17,7 +17,7 @@ export interface PatientProfile {
 
 export interface MultimediaItem {
   title: string
-  kind: 'image' | 'video' | 'audio'
+  kind: 'image' | 'video' | 'audio' | 'game'
   url: string
   description: string
 }

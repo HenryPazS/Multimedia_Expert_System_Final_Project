@@ -90,9 +90,15 @@ std::cout << "PASS: Elephant XML description path retrieved\n";
         require(spaceVideos.front().hasAudio,
                 "Solar System must have an audio track.");
         std::cout << "PASS: Space video with audio retrieved\n";
+
+        auto demoVideos = database.findMedia("video", "demo", 2);
+        require(demoVideos.size() == 1, "Expected the bundled moving-circle demo video.");
+        require(demoVideos.front().filePath == "frontend/public/demo/moving-circle.mp4",
+                "The moving-circle demo path is incorrect.");
+        std::cout << "PASS: Bundled demo video retrieved\n";
         std::cout << "PASS: Unavailable topic returns no matches\n";
 
-        std::cout << "\nAll ten database checks passed.\n";
+        std::cout << "\nAll database checks passed.\n";
     } catch (const std::exception& error) {
         std::cerr << "Test failed: " << error.what() << "\n";
         return 1;

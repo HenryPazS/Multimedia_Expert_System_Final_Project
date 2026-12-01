@@ -64,6 +64,15 @@ def main():
         code, body = call(base, "GET", st["activity"]["media"][0]["url"])
         check(code == 200, "media file is served")
 
+        _, demo = call(base, "POST", "/api/sessions",
+                       {"age": 2, "interests": ["animals"], "preferences": ["video"]})
+        demo_activity = demo["activity"]
+        check(demo_activity["mediaType"] == "video" and
+              demo_activity["media"][0]["title"] == "Moving Circle",
+              "video preference uses the bundled moving-circle demo")
+        code, body = call(base, "GET", demo_activity["media"][0]["url"])
+        check(code == 200 and bool(body), "bundled demo video is served")
+
         _, st = call(base, "POST", f"/api/sessions/{sid}/feedback", {"feedback": "ineffective"})
         first = st["activity"]["mediaType"]
         check(first != "images" and not st["activity"]["manualIntervention"],

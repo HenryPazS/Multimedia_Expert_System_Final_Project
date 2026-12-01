@@ -4,9 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../App'
 import { MediaPreview } from '../components/MediaPreview'
+import { PhysicianDashboard } from '../pages/PhysicianDashboard'
 import { createMockConsultation } from '../services/mockConsultation'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 it('shows required-field errors and rejects a negative age', async () => {
   const user = userEvent.setup()
@@ -17,7 +21,7 @@ it('shows required-field errors and rejects a negative age', async () => {
   await user.type(screen.getByLabelText('Child’s interests'), 'Animals')
   await user.click(screen.getByRole('checkbox', { name: 'Images' }))
   await user.click(screen.getByRole('button', { name: 'Start consultation' }))
-  expect(screen.getByRole('alert').textContent).toContain('zero or more years')
+  expect(screen.getByRole('alert').textContent).toContain('between zero and 18')
 })
 
 it('submits the selected media in the chosen order', async () => {
@@ -35,10 +39,9 @@ it('submits the selected media in the chosen order', async () => {
   expect((await screen.findByRole('status')).textContent).toBe('Consultation active')
 })
 
-it('shows the sample recommendations, rationale and rules, tracks feedback, and ends the session', async () => {
+it('shows sample recommendations, tracks feedback, and ends the session', async () => {
   const user = userEvent.setup()
-  render(<App />)
-  expect(screen.getByText('Demo mode · Simulated recommendations')).toBeTruthy()
+  render(<App service={createMockConsultation()} />)
   await user.click(screen.getByRole('button', { name: 'Physician dashboard' }))
   expect(screen.getByRole('status').textContent).toBe('No consultation started')
   await user.click(screen.getByRole('button', { name: 'Parent setup' }))
@@ -70,10 +73,74 @@ it('shows the sample recommendations, rationale and rules, tracks feedback, and 
   expect(screen.queryByLabelText('Demo audio · Soft tone')).toBeNull()
 })
 
+it('uses the backend service by default', async () => {
+  const user = userEvent.setup()
+  const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response(JSON.stringify({
+    sessionId: 'deadbeef',
+    activity: {
+      mediaType: 'images',
+      manualIntervention: false,
+      firedRules: ['Rule 1'],
+      rationale: 'Images are recommended.',
+      media: [],
+    },
+    facts: [],
+    feedbackHistory: [],
+  }), { status: 201 }))
+  vi.stubGlobal('fetch', fetcher)
+  render(<App />)
+
+  await user.type(screen.getByLabelText('Child’s age in years'), '2')
+  await user.type(screen.getByLabelText('Child’s interests'), 'animals')
+  await user.click(screen.getByRole('checkbox', { name: 'Images' }))
+  await user.click(screen.getByRole('button', { name: 'Start consultation' }))
+
+  expect(await screen.findByRole('heading', { name: 'Images' })).toBeTruthy()
+  expect(fetcher).toHaveBeenCalledWith('/api/sessions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ age: 2, interests: ['animals'], preferences: ['visuals'] }),
+  })
+})
+
 it('renders missing media and handles a failed media load', () => {
   const { rerender } = render(<MediaPreview />)
   expect(screen.getByText(/No multimedia item/)).toBeTruthy()
   rerender(<MediaPreview item={{ title: 'Demo image', url: '/missing.png', kind: 'image', description: 'Placeholder' }} />)
   fireEvent.error(screen.getByRole('img', { name: 'Placeholder' }))
   expect(screen.getByText('The media could not be loaded.')).toBeTruthy()
+})
+
+it('does not repeat a media title when its description is the same', () => {
+  render(<MediaPreview item={{
+    title: 'Gentle Waves',
+    url: '/media/audio/nature/gentle-waves.wav',
+    kind: 'audio',
+    description: 'Gentle Waves',
+  }} />)
+
+  expect(screen.getAllByText('Gentle Waves')).toHaveLength(1)
+})
+
+it('does not request repeat feedback after the current activity is marked effective', () => {
+  render(<PhysicianDashboard
+    session={{
+      id: 'session-1',
+      status: 'active',
+      history: [{
+        recommendedMediaType: 'music',
+        rationale: 'Play audio.',
+        firedRules: ['Rule 7'],
+        item: { title: 'Nature sounds', kind: 'audio', url: '/media/music/nature.mp3', description: 'Nature sounds' },
+      }],
+      feedback: [{ value: 'effective', previousCategory: 'music' }],
+    }}
+    pending={false}
+    onFeedback={vi.fn()}
+    onEnd={vi.fn()}
+  />)
+
+  expect(screen.getByText(/keeps this media playing/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Effective' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'End consultation' })).toBeTruthy()
 })

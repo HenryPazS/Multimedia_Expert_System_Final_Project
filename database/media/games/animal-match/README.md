@@ -19,11 +19,10 @@ I have kept the styling at a bare miniumum for you to go wild and make it your o
 - createElement
 
 ## Rules of Memory Game
-- You will start by flipping over one card
-- If the next card you flip matches, a pop up alert notifies you and you get +1 to your score
-- These cards then disspear
-- If the next card you flip does not match, a pop up alert notifies you of ths and the cards flip back
-- The game continues until you match all the cards on the board
+- Click two colorful card backs to reveal the food images.
+- Matching pairs stay face up and increase the matched-pair score.
+- Non-matching cards turn face down again after a short pause.
+- The game ends after all six pairs are matched.
 
 ### MIT Licence
 

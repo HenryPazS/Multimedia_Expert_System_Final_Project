@@ -35,10 +35,11 @@ Audio files were renamed for project organization. No audio-content edits were m
 | Jellyfish | K | Pexels License | [View source](https://www.pexels.com/video/close-up-view-of-a-jellyfish-2397239/) |
 | Forest Waterfall | K | Pexels License | [View source](https://www.pexels.com/video/aerial-view-of-forest-with-flowing-waterfall-37019268/) |
 | Solar System | Endiae Genius | Pexels License | [View source](https://www.pexels.com/video/the-planets-of-the-solar-system-4980005/) |
+| Moving Circle | Project demo | Project-created | `frontend/public/demo/moving-circle.mp4` |
 
 Pexels license: [Read the license](https://www.pexels.com/license/).
 
-Video files were renamed for project organization. Download the clips from their original pages for local use; raw Pexels downloads should be excluded from the public repository.
+The four Pexels video files were renamed for project organization. Download those clips from their original pages for local use; raw Pexels downloads should be excluded from the public repository. Moving Circle is the bundled, locally generated demo clip.
 
 ## Game
 

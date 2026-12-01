@@ -9,7 +9,8 @@ export interface ConsultationService {
 
 export function validateProfile(profile: PatientProfile) {
   return {
-    age: Number.isFinite(profile.age) && profile.age >= 0 ? '' : 'Enter an age of zero or more years.',
+    age: Number.isFinite(profile.age) && profile.age >= 0 && profile.age <= 18
+      ? '' : 'Enter an age between zero and 18 years.',
     interests: profile.interests.some((interest) => interest.trim()) ? '' : 'Enter at least one interest.',
     preferences: profile.preferences.length &&
       profile.preferences.every((preference) => Object.hasOwn(preferenceLabels, preference)) &&

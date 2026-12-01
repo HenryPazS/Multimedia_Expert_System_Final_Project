@@ -1,8 +1,15 @@
 # Adaptive Child Distraction frontend
 
-From this directory, use Node 20.19+ on the Node 20 line or Node 22.12+ on a supported newer line.
+Run the C++ backend from the repository root, then start the frontend from this directory. The Vite dev server proxies API and media requests to `http://127.0.0.1:8080` by default.
 
 ```sh
+# From the repository root; build the backend once.
+cmake -S . -B build/cmake
+cmake --build build/cmake
+.\build\cmake\server.exe --port 8080
+
+# In a second terminal:
+Set-Location frontend
 npm ci
 npm run dev
 npm run build
@@ -10,7 +17,7 @@ npm run lint
 npm run test
 ```
 
-Open the URL printed by Vite. The default application uses an in-memory service and labels its recommendations as simulated. Refreshing clears the consultation. Enter sample information only.
+Open the URL printed by Vite. Set `VITE_BACKEND_URL` in `frontend/.env.local` to use a different backend for Vite's development proxy. For a deployed frontend that calls the API directly, set `VITE_API_BASE_URL` to the backend origin when building. The application uses the live backend by default; consultations are held in backend memory and do not survive a backend restart. Enter sample information only.
 
 ## Source layout
 
@@ -21,15 +28,11 @@ Open the URL printed by Vite. The default application uses an in-memory service 
 | `src/pages/PhysicianDashboard.tsx` | Shows the current decision, explanation, fired rules, most recent feedback, and history |
 | `src/components/MediaPreview.tsx` | Displays an image or gives playback controls for video and audio. Handles missing media and load failures |
 | `src/types/consultation.ts` | Defines profile, feedback, media, decision, and session types |
-| `src/services/` | Defines the service, validates input, and provides mock and proposed HTTP adapters |
+| `src/services/` | Defines the service, validates input, and provides the backend HTTP adapter and a mock service for tests |
 | `src/data/demo.ts`, `public/demo/` | Recorded sample decision fixtures and locally generated media |
 
-Ages can be fractional and must be finite and nonnegative. Preferences use the C++ input vocabulary. The demo uses preference order for general inputs. The age-2 sample with images, video, and audio in that order includes rule explanations based on the C++ console demo. The browser has no fuzzy inference engine. General demo decisions do not show C++ rule identifiers.
+Ages can be fractional and must be finite within 0-18. Preferences use the C++ input vocabulary and are sent in the parent's ranked order. The backend includes the bundled moving-circle demo as a playable video; the four additional Pexels clips listed in `database/README.md` are optional downloads. The adapter maps `/api/sessions` responses into the physician dashboard model and loads media through the `/media` proxy. Images, video, audio, and games are supported when the backend catalog returns playable files. Manual category selection still requires a backend capability.
 
-The proposed HTTP adapter is exercised with mocked responses and can be passed into `App` after a compatible API is available. The default entry point remains in demo mode. Integration requires server-side session management and a multimedia catalog. Manual category selection requires a backend capability. Games can be recommended, but the local catalog has no playable game. The demo image, silent video, and synthesized audio ship with the frontend and require no external URLs.
-
-All physician feedback advances to the next available preference, including Effective. A media category already evaluated is not recommended again in the same consultation.
-
-- [Proposed API contract](../docs/consultation-api.md)
+- [Frontend/backend API mapping](../docs/consultation-api.md)
 - [QA and demo instructions](../docs/frontend-qa-demo.md)
 - [Final report contribution](../docs/frontend-report.md)

@@ -39,6 +39,12 @@ VALUES
     'Endiae Genius',
     'https://www.pexels.com/video/the-planets-of-the-solar-system-4980005/',
     'Pexels License', 1
+),
+(
+    'Moving Circle', 'video', 'demo', 0, 12,
+    'frontend/public/demo/moving-circle.mp4',
+    'Project demo', '',
+    'Project-created demo asset', 0
 )
 ON CONFLICT(file_path) DO NOTHING;
 

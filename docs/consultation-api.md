@@ -1,17 +1,12 @@
-# Proposed consultation API
+# Frontend/backend API mapping
 
-The browser currently uses an in-memory demo service. The C++ team would need to implement these routes or an equivalent adapter.
+The browser uses the C++ API documented in [API.md](./API.md). Vite proxies `/api` and `/media` to `http://127.0.0.1:8080` by default; configure `VITE_BACKEND_URL` in `frontend/.env.local` to change the development proxy target. For a deployed frontend calling the API directly, set `VITE_API_BASE_URL` to the backend origin during the frontend build.
 
-| Request | JSON body | Success |
-| --- | --- | --- |
-| POST /api/consultations | `{"age":2,"interests":["animals","colors"],"preferences":["visuals","video","audio"]}` | 201 with session |
-| POST /api/consultations/{id}/feedback | `{"value":"ineffective"}` | 200 with updated session |
-| POST /api/consultations/{id}/end | Empty | 200 with ended session |
+| UI operation | Backend request |
+| --- | --- |
+| Start a consultation | `POST /api/sessions` with `age`, `interests`, and ranked `preferences` |
+| Submit physician feedback | `POST /api/sessions/:id/feedback` with `{"feedback":"effective"}`, `"ineffective"`, or `"disruptive"` |
+| End a consultation | `DELETE /api/sessions/:id` |
+| Display returned media | Load the backend's `/media/...` URL through the Vite proxy |
 
-Sessions have a string `id`, an `active` or `ended` status, ordered recommendation `history`, and ordered `feedback` entries. Feedback entries include `value` and `previousCategory`. Valid values are `effective`, `ineffective`, and `disruptive`.
-
-Every feedback value consumes the evaluated media category, including Effective. Do not recommend a category again after it has been evaluated in that consultation; existing disruptive fallback rules may influence which unused category comes next.
-
-Each decision includes the C++ fields `recommendedMediaType`, `firedRules`, and `rationale`. Supported decisions are `images`, `video`, `music`, `games`, and `manual_intervention`. An optional `item` has `title`, `kind` (image, video, or audio), `url`, and `description`. Omit the item when the catalog has no match. An empty history represents no available recommendation. Return errors as JSON with a string `message` and an appropriate HTTP status.
-
-Keep one inference engine per active consultation. Validate age, feedback, and canonical preferences at the API boundary, serialize feedback for each session, and snapshot every engine decision. Ending a session should prevent further feedback and release its engine state. Agree on catalog lookup and media hosting before connecting the browser. A manual category override would require a separate backend capability.
+The HTTP adapter translates backend session responses (`sessionId`, `activity`, and `feedbackHistory`) into the frontend's session and recommendation types. Recommendation history and the previous category for each feedback entry are assembled in the browser as responses arrive. Active session state lives in the backend process; refreshing the page does not restore the browser's current consultation.

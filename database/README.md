@@ -26,7 +26,7 @@ Run all commands below from the repository root.
 The collection contains:
 - 52 images: animals and space
 - 4 audio items
-- 4 videos
+- 5 videos: 1 bundled demo and 4 optional Pexels downloads
 - 1 food memory-matching game
 
 See [MEDIA_CREDITS.md](MEDIA_CREDITS.md) for creators, licenses,
@@ -42,7 +42,8 @@ database/media/video/space/solar-system.mp4
 ```
 
 Use these exact paths. The downloaded videos are not included in
-the repository. The full collection tests require them locally.
+the repository. The bundled demo at
+`frontend/public/demo/moving-circle.mp4` is available without those downloads.
 
 ## Create the Database
 
@@ -59,7 +60,7 @@ Expected totals:
 |---|---:|
 | images | 52 |
 | music | 4 |
-| video | 4 |
+| video | 5 |
 | games | 1 |
 
 The backend uses `music` for both instrumental music and nature audio.
@@ -101,7 +102,7 @@ Supported media types:
 - `video`
 - `games`
 
-Current topics include `animals`, `space`, `nature`, `music`, and `food`.
+Current topics include `animals`, `space`, `nature`, `music`, `food`, and `demo`.
 
 `findMediaByAnnotation(mediaType, category, age, searchText)`
 further filters candidates using case-insensitive substring matching

@@ -16,6 +16,8 @@
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -49,6 +51,8 @@ std::string newSessionId() {
 std::string mediaUrl(const std::string& filePath) {
     const std::string prefix = "database/media/";
     if (filePath.rfind(prefix, 0) == 0) return "/media/" + filePath.substr(prefix.size());
+    const std::string demoPrefix = "frontend/public/demo/";
+    if (filePath.rfind(demoPrefix, 0) == 0) return "/demo/" + filePath.substr(demoPrefix.size());
     return "/" + filePath;
 }
 
@@ -91,6 +95,13 @@ void sendJson(httplib::Response& res, int status, const json& body) {
 
 void sendError(httplib::Response& res, int status, const std::string& message) {
     sendJson(res, status, {{"error", message}});
+}
+
+bool validFeedback(const std::string& value) {
+    std::string normalized = value;
+    std::transform(normalized.begin(), normalized.end(), normalized.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return normalized == "effective" || normalized == "ineffective" || normalized == "disruptive";
 }
 
 std::vector<std::string> readStringList(const json& body, const char* key) {
@@ -161,6 +172,9 @@ int main(int argc, char** argv) {
     if (!server.set_mount_point("/media", root + "/database/media")) {
         std::cerr << "Warning: media folder not found at " << root << "/database/media\n";
     }
+    if (!server.set_mount_point("/demo", root + "/frontend/public/demo")) {
+        std::cerr << "Warning: demo media folder not found at " << root << "/frontend/public/demo\n";
+    }
 
     server.Get("/api/health", [](const httplib::Request&, httplib::Response& res) {
         sendJson(res, 200, {{"status", "ok"}});
@@ -213,10 +227,14 @@ int main(int argc, char** argv) {
             if (!body.is_object() || !body.contains("feedback") || !body["feedback"].is_string()) {
                 throw std::invalid_argument("'feedback' is required: effective, ineffective or disruptive.");
             }
+            const std::string feedback = body["feedback"].get<std::string>();
+            if (!validFeedback(feedback)) {
+                throw std::invalid_argument("'feedback' must be effective, ineffective or disruptive.");
+            }
             std::lock_guard<std::mutex> lock(sessionsMutex);
             auto it = sessions.find(req.matches[1]);
             if (it == sessions.end()) return sendError(res, 404, "Session not found.");
-            it->second->recordPhysicianFeedback(body["feedback"].get<std::string>());
+            it->second->recordPhysicianFeedback(feedback);
             sendJson(res, 200, sessionToJson(*it->second));
         });
     });

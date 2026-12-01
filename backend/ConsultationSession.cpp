@@ -1,12 +1,12 @@
 #include "ConsultationSession.h"
 
 #include <algorithm>
-#include <filesystem>
+#include <fstream>
 
 namespace {
 
 // Topics in the media library (see database/README.md).
-const std::vector<std::string> kAllCategories = {"animals", "space", "nature", "music", "food"};
+const std::vector<std::string> kAllCategories = {"animals", "space", "nature", "music", "food", "demo"};
 
 std::string lowercase(std::string text) {
     std::transform(text.begin(), text.end(), text.begin(),
@@ -50,9 +50,9 @@ std::vector<DistractionMedia> ConsultationSession::findPlayableMedia(
         for (auto& media : database->findMedia(mediaType, category, profile.getExactAge())) {
             // Skip items whose file is not on this machine (e.g. videos that
             // must be downloaded separately).
-            if (!mediaRoot.empty() &&
-                !std::filesystem::exists(std::filesystem::path(mediaRoot) / media.filePath)) {
-                continue;
+            if (!mediaRoot.empty()) {
+                std::ifstream mediaFile(mediaRoot + "/" + media.filePath, std::ios::binary);
+                if (!mediaFile) continue;
             }
             found.push_back(std::move(media));
         }

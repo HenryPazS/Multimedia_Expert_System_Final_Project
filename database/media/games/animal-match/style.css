@@ -1,6 +1,64 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: .8rem;
+  color: #173a3a;
+  font-family: system-ui, sans-serif;
+}
+
+h1 {
+  margin: 0 0 .35rem;
+  font-size: 1.2rem;
+}
+
+.instructions,
+.score,
+.game-status {
+  margin: .35rem 0;
+}
+
+.score {
+  font-weight: 700;
+}
+
+.game-status {
+  min-height: 1.5em;
+}
+
 .grid {
-  display: flex;
-  flex-wrap: wrap;
-  width: 400px;
-  height: 300px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .45rem;
+  width: min(100%, 400px);
+  margin-top: .6rem;
+}
+
+.card {
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 2px;
+  border: 2px solid #176361;
+  border-radius: .4rem;
+  background: #fff;
+  cursor: pointer;
+}
+
+.card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: .2rem;
+  object-fit: cover;
+}
+
+.card:focus-visible {
+  outline: 3px solid #db8d16;
+  outline-offset: 2px;
+}
+
+.card:disabled {
+  cursor: default;
 }
